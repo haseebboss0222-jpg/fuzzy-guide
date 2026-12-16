@@ -1,0 +1,263 @@
+{
+  "entities": {
+    "AppConfig": {
+      "title": "AppConfig",
+      "description": "Global dynamic configuration for H Listing loaded live via Firestore onSnapshot.",
+      "type": "object",
+      "properties": {
+        "appName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "whatsappNumber": { "type": "string", "minLength": 7, "maxLength": 20, "pattern": "^[0-9+\\-\\s]{7,20}$" },
+        "bannerImage": { "type": "string", "maxLength": 500 },
+        "announcementText": { "type": "string", "maxLength": 280 },
+        "isAppUnderMaintenance": { "type": "boolean" },
+        "maintenanceMessage": { "type": "string", "maxLength": 300 },
+        "appMainColor": { "type": "string", "maxLength": 20 },
+        "appLogoUrl": { "type": "string", "maxLength": 500 },
+        "homePageTitle": { "type": "string", "maxLength": 120 },
+        "homePageSubtitle": { "type": "string", "maxLength": 240 },
+        "showNewSection": { "type": "boolean" },
+        "showPopularSection": { "type": "boolean" },
+        "showCheapSection": { "type": "boolean" },
+        "showAdvertisementsSection": { "type": "boolean" },
+        "showBanner": { "type": "boolean" },
+        "showAnnouncement": { "type": "boolean" },
+        "enablePostAd": { "type": "boolean" },
+        "enablePostAdvertisement": { "type": "boolean" },
+        "enableFeedback": { "type": "boolean" },
+        "enableWhatsappContact": { "type": "boolean" },
+        "enableCallContact": { "type": "boolean" },
+        "latestMajorVersion": { "type": "number" },
+        "updateMessage": { "type": "string", "maxLength": 240 },
+        "initialized": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "appName",
+        "whatsappNumber",
+        "bannerImage",
+        "announcementText",
+        "isAppUnderMaintenance",
+        "latestMajorVersion",
+        "updatedAt"
+      ]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Dynamic category with icon, ordering, and category-specific form/card/filter field definitions.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "urduName": { "type": "string", "maxLength": 80 },
+        "icon": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "enabled": { "type": "boolean" },
+        "order": { "type": "number" },
+        "allowSold": { "type": "boolean" },
+        "allowListingType": { "type": "boolean" },
+        "defaultListingType": { "type": "string", "enum": ["For Sale", "For Rent"] },
+        "priceLabel": { "type": "string", "maxLength": 50 },
+        "titleLabel": { "type": "string", "maxLength": 60 },
+        "titlePlaceholder": { "type": "string", "maxLength": 140 },
+        "photosRequired": { "type": "boolean" },
+        "hideAddressDetail": { "type": "boolean" },
+        "addressLabel": { "type": "string", "maxLength": 80 },
+        "fields": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "icon", "enabled", "order", "allowSold", "fields", "updatedAt"]
+    },
+    "City": {
+      "title": "City",
+      "description": "Dynamic marketplace city entry.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "urduName": { "type": "string", "maxLength": 80 },
+        "enabled": { "type": "boolean" },
+        "order": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "enabled", "order", "updatedAt"]
+    },
+    "Listing": {
+      "title": "Listing",
+      "description": "Public marketplace listing or separate advertisement document without phone PII.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "categoryId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "categoryName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "type": { "type": "string", "enum": ["For Sale", "For Rent"] },
+        "price": { "type": "number" },
+        "city": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "addressDetail": { "type": "string", "maxLength": 180 },
+        "size": { "type": "string", "maxLength": 60 },
+        "description": { "type": "string", "minLength": 5, "maxLength": 2000 },
+        "photos": { "type": "array" },
+        "sellerName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "status": { "type": "string", "enum": ["pending", "approved"] },
+        "featured": { "type": "boolean" },
+        "sold": { "type": "boolean" },
+        "views": { "type": "number" },
+        "details": { "type": "object" },
+        "publisherUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "deviceId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "blocked": { "type": "boolean" },
+        "blockedRoot": { "type": "boolean" },
+        "preBlockStatus": { "type": "string", "enum": ["pending", "approved"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title",
+        "categoryId",
+        "categoryName",
+        "type",
+        "price",
+        "city",
+        "addressDetail",
+        "size",
+        "description",
+        "photos",
+        "sellerName",
+        "status",
+        "featured",
+        "sold",
+        "views",
+        "details",
+        "publisherUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ListingContact": {
+      "title": "ListingContact",
+      "description": "Isolated contact phone record linked to a listing or advertisement ID.",
+      "type": "object",
+      "properties": {
+        "listingId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "phone": { "type": "string", "minLength": 7, "maxLength": 24 },
+        "publisherUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["listingId", "phone", "publisherUid", "createdAt"]
+    },
+    "Feedback": {
+      "title": "Feedback",
+      "description": "Buyer or Seller marketplace and post-specific feedback.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "role": { "type": "string", "enum": ["Buyer", "Seller"] },
+        "rating": { "type": "number" },
+        "message": { "type": "string", "minLength": 5, "maxLength": 1000 },
+        "targetId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "targetType": { "type": "string", "enum": ["listing", "advertisement"] },
+        "targetTitle": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "role", "rating", "message", "createdAt"]
+    },
+    "AdminNotification": {
+      "title": "AdminNotification",
+      "description": "Admin-only notification created when a listing or advertisement is published.",
+      "type": "object",
+      "properties": {
+        "listingId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "itemType": { "type": "string", "enum": ["listing", "advertisement"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "categoryName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "city": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "price": { "type": "number" },
+        "sellerName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "status": { "type": "string", "enum": ["pending", "approved"] },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "listingId",
+        "title",
+        "categoryName",
+        "city",
+        "price",
+        "sellerName",
+        "status",
+        "read",
+        "createdAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Admin user record for role lookup.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["admin"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "role", "createdAt"]
+    },
+    "BlockedUser": {
+      "title": "BlockedUser",
+      "description": "Admin-managed blocklist entry keyed by phone, device ID, user UID, or source post ID.",
+      "type": "object",
+      "properties": {
+        "blockType": { "type": "string", "enum": ["phone", "device", "uid", "post"] },
+        "value": { "type": "string", "maxLength": 128 },
+        "reason": { "type": "string", "maxLength": 180 },
+        "sourcePostId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["blockType", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/app_config/{configId}": {
+      "schema": { "$ref": "#/entities/AppConfig" },
+      "description": "Global dynamic app configuration document ('main')."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Dynamic categories and category-specific form field definitions for Marketplace listings."
+    },
+    "/ad_categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Dynamic categories and field definitions for separate Advertisements."
+    },
+    "/cities/{cityId}": {
+      "schema": { "$ref": "#/entities/City" },
+      "description": "Dynamic cities available across Marketplace listings and Advertisements."
+    },
+    "/listings/{listingId}": {
+      "schema": { "$ref": "#/entities/Listing" },
+      "description": "Marketplace listings (approved public, pending admin/owner only)."
+    },
+    "/listing_contacts/{listingId}": {
+      "schema": { "$ref": "#/entities/ListingContact" },
+      "description": "Isolated seller phone numbers accessed per listing ID."
+    },
+    "/advertisements/{advertisementId}": {
+      "schema": { "$ref": "#/entities/Listing" },
+      "description": "Separate dynamic Advertisements (approved public, pending admin/owner only)."
+    },
+    "/advertisement_contacts/{advertisementId}": {
+      "schema": { "$ref": "#/entities/ListingContact" },
+      "description": "Isolated advertiser phone numbers accessed per advertisement ID."
+    },
+    "/feedbacks/{feedbackId}": {
+      "schema": { "$ref": "#/entities/Feedback" },
+      "description": "Buyer and seller reviews."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/AdminNotification" },
+      "description": "Admin-only notifications for newly published listings and advertisements."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Admin identity records."
+    },
+    "/blocked_users/{blockId}": {
+      "schema": { "$ref": "#/entities/BlockedUser" },
+      "description": "Admin-managed blocked users/devices/phones prevented from posting."
+    }
+  }
+}

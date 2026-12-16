@@ -1,0 +1,6 @@
+{
+  "name": "H Listing",
+  "description": "Muridke & Lahore's local marketplace for property, plots, shops, cars, bikes, marquees, jobs, and services.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

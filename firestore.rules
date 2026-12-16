@@ -1,0 +1,599 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isBootstrappedAdmin() {
+      return isSignedIn() &&
+        request.auth.token.email == 'haseebboss0222@gmail.com' &&
+        request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isSignedIn() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // Validation Helpers (called on both create and update)
+    function isValidAppConfig(data) {
+      return data.keys().hasAll([
+          'appName',
+          'whatsappNumber',
+          'bannerImage',
+          'announcementText',
+          'isAppUnderMaintenance',
+          'latestMajorVersion',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'appName',
+          'whatsappNumber',
+          'bannerImage',
+          'announcementText',
+          'isAppUnderMaintenance',
+          'maintenanceMessage',
+          'appMainColor',
+          'appLogoUrl',
+          'homePageTitle',
+          'homePageSubtitle',
+          'showNewSection',
+          'showPopularSection',
+          'showCheapSection',
+          'showAdvertisementsSection',
+          'showBanner',
+          'showAnnouncement',
+          'enablePostAd',
+          'enablePostAdvertisement',
+          'enableFeedback',
+          'enableWhatsappContact',
+          'enableCallContact',
+          'latestMajorVersion',
+          'updateMessage',
+          'initialized',
+          'updatedAt'
+        ]) &&
+        data.appName is string && data.appName.size() >= 1 && data.appName.size() <= 60 &&
+        data.whatsappNumber is string && data.whatsappNumber.size() >= 7 && data.whatsappNumber.size() <= 20 &&
+        data.bannerImage is string && data.bannerImage.size() <= 500 &&
+        data.announcementText is string && data.announcementText.size() <= 280 &&
+        data.isAppUnderMaintenance is bool &&
+        data.latestMajorVersion is number && data.latestMajorVersion >= 1 &&
+        data.updatedAt is timestamp &&
+        (!('maintenanceMessage' in data) || (data.maintenanceMessage is string && data.maintenanceMessage.size() <= 300)) &&
+        (!('appMainColor' in data) || (data.appMainColor is string && data.appMainColor.size() <= 20)) &&
+        (!('appLogoUrl' in data) || (data.appLogoUrl is string && data.appLogoUrl.size() <= 500)) &&
+        (!('homePageTitle' in data) || (data.homePageTitle is string && data.homePageTitle.size() <= 120)) &&
+        (!('homePageSubtitle' in data) || (data.homePageSubtitle is string && data.homePageSubtitle.size() <= 240)) &&
+        (!('showNewSection' in data) || data.showNewSection is bool) &&
+        (!('showPopularSection' in data) || data.showPopularSection is bool) &&
+        (!('showCheapSection' in data) || data.showCheapSection is bool) &&
+        (!('showAdvertisementsSection' in data) || data.showAdvertisementsSection is bool) &&
+        (!('showBanner' in data) || data.showBanner is bool) &&
+        (!('showAnnouncement' in data) || data.showAnnouncement is bool) &&
+        (!('enablePostAd' in data) || data.enablePostAd is bool) &&
+        (!('enablePostAdvertisement' in data) || data.enablePostAdvertisement is bool) &&
+        (!('enableFeedback' in data) || data.enableFeedback is bool) &&
+        (!('enableWhatsappContact' in data) || data.enableWhatsappContact is bool) &&
+        (!('enableCallContact' in data) || data.enableCallContact is bool) &&
+        (!('updateMessage' in data) || (data.updateMessage is string && data.updateMessage.size() <= 240)) &&
+        (!('initialized' in data) || data.initialized is bool);
+    }
+
+    function isValidCategory(data) {
+      return data.keys().hasAll([
+          'name',
+          'icon',
+          'enabled',
+          'order',
+          'allowSold',
+          'fields',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'name',
+          'urduName',
+          'icon',
+          'enabled',
+          'order',
+          'allowSold',
+          'allowListingType',
+          'defaultListingType',
+          'priceLabel',
+          'titleLabel',
+          'titlePlaceholder',
+          'photosRequired',
+          'hideAddressDetail',
+          'addressLabel',
+          'fields',
+          'updatedAt'
+        ]) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
+        data.icon is string && data.icon.size() >= 1 && data.icon.size() <= 40 &&
+        data.enabled is bool &&
+        data.order is number &&
+        data.allowSold is bool &&
+        data.fields is list && data.fields.size() <= 15 &&
+        (data.fields.size() == 0 || data.fields[0] is map) &&
+        data.updatedAt is timestamp &&
+        (!('urduName' in data) || (data.urduName is string && data.urduName.size() <= 80)) &&
+        (!('allowListingType' in data) || data.allowListingType is bool) &&
+        (!('defaultListingType' in data) || (data.defaultListingType in ['For Sale', 'For Rent'])) &&
+        (!('priceLabel' in data) || (data.priceLabel is string && data.priceLabel.size() <= 50)) &&
+        (!('titleLabel' in data) || (data.titleLabel is string && data.titleLabel.size() <= 60)) &&
+        (!('titlePlaceholder' in data) || (data.titlePlaceholder is string && data.titlePlaceholder.size() <= 140)) &&
+        (!('photosRequired' in data) || data.photosRequired is bool) &&
+        (!('hideAddressDetail' in data) || data.hideAddressDetail is bool) &&
+        (!('addressLabel' in data) || (data.addressLabel is string && data.addressLabel.size() <= 80));
+    }
+
+    function isValidCity(data) {
+      return data.keys().hasAll(['name', 'enabled', 'order', 'updatedAt']) &&
+        data.keys().hasOnly(['name', 'urduName', 'enabled', 'order', 'updatedAt']) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
+        data.enabled is bool &&
+        data.order is number &&
+        data.updatedAt is timestamp &&
+        (!('urduName' in data) || (data.urduName is string && data.urduName.size() <= 80));
+    }
+
+    function isValidListing(data) {
+      return data.keys().hasAll([
+          'title',
+          'categoryId',
+          'categoryName',
+          'type',
+          'price',
+          'city',
+          'addressDetail',
+          'size',
+          'description',
+          'photos',
+          'sellerName',
+          'status',
+          'featured',
+          'sold',
+          'views',
+          'details',
+          'publisherUid',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'title',
+          'categoryId',
+          'categoryName',
+          'type',
+          'price',
+          'city',
+          'addressDetail',
+          'size',
+          'description',
+          'photos',
+          'sellerName',
+          'status',
+          'featured',
+          'sold',
+          'views',
+          'details',
+        'publisherUid',
+        'deviceId',
+        'blocked',
+        'blockedRoot',
+        'preBlockStatus',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.title is string && data.title.size() >= 3 && data.title.size() <= 140 &&
+      isValidId(data.categoryId) &&
+      data.categoryName is string && data.categoryName.size() >= 1 && data.categoryName.size() <= 60 &&
+      data.type in ['For Sale', 'For Rent'] &&
+      data.price is number && data.price >= 0 &&
+      data.city is string && data.city.size() >= 1 && data.city.size() <= 60 &&
+      data.addressDetail is string && data.addressDetail.size() <= 180 &&
+      data.size is string && data.size.size() <= 60 &&
+      data.description is string && data.description.size() >= 5 && data.description.size() <= 2000 &&
+      data.photos is list && data.photos.size() <= 5 &&
+      (data.photos.size() == 0 || (data.photos[0] is string && data.photos[0].size() <= 180000)) &&
+      (data.photos.size() < 2 || (data.photos[1] is string && data.photos[1].size() <= 180000)) &&
+      (data.photos.size() < 3 || (data.photos[2] is string && data.photos[2].size() <= 180000)) &&
+      (data.photos.size() < 4 || (data.photos[3] is string && data.photos[3].size() <= 180000)) &&
+      (data.photos.size() < 5 || (data.photos[4] is string && data.photos[4].size() <= 180000)) &&
+      data.sellerName is string && data.sellerName.size() >= 1 && data.sellerName.size() <= 80 &&
+      data.status in ['pending', 'approved'] &&
+      data.featured is bool &&
+      data.sold is bool &&
+      data.views is number && data.views >= 0 &&
+      data.details is map &&
+      data.publisherUid is string && data.publisherUid.size() >= 1 && data.publisherUid.size() <= 128 &&
+      (!('deviceId' in data) || isValidId(data.deviceId)) &&
+      (!('blocked' in data) || data.blocked is bool) &&
+      (!('blockedRoot' in data) || data.blockedRoot is bool) &&
+      (!('preBlockStatus' in data) || (data.preBlockStatus in ['pending', 'approved'])) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidBlockedUser(data) {
+      return data.keys().hasAll(['blockType', 'createdAt']) &&
+        data.keys().hasOnly(['blockType', 'value', 'reason', 'sourcePostId', 'createdAt']) &&
+        data.blockType in ['phone', 'device', 'uid', 'post'] &&
+        (!('value' in data) || (data.value is string && data.value.size() <= 128)) &&
+        (!('reason' in data) || (data.reason is string && data.reason.size() <= 180)) &&
+        (!('sourcePostId' in data) || isValidId(data.sourcePostId)) &&
+        data.createdAt is timestamp;
+    }
+
+    function isCallerNotBlocked(data) {
+      return (!isSignedIn() || !exists(/databases/$(database)/documents/blocked_users/$('uid_' + request.auth.uid))) &&
+        (!('deviceId' in data) || !exists(/databases/$(database)/documents/blocked_users/$('device_' + data.deviceId)));
+    }
+
+    function isValidListingContact(data, itemId) {
+      return data.keys().hasAll(['listingId', 'phone', 'publisherUid', 'createdAt']) &&
+        data.keys().hasOnly(['listingId', 'phone', 'publisherUid', 'createdAt']) &&
+        data.listingId == itemId &&
+        data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 24 &&
+        data.publisherUid is string && data.publisherUid.size() >= 1 && data.publisherUid.size() <= 128 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidFeedback(data) {
+      return data.keys().hasAll(['name', 'role', 'rating', 'message', 'createdAt']) &&
+        data.keys().hasOnly([
+          'name',
+          'role',
+          'rating',
+          'message',
+          'targetId',
+          'targetType',
+          'targetTitle',
+          'createdAt'
+        ]) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+        data.role in ['Buyer', 'Seller'] &&
+        data.rating is number && data.rating >= 1 && data.rating <= 5 &&
+        data.message is string && data.message.size() >= 5 && data.message.size() <= 1000 &&
+        (!('targetId' in data) || isValidId(data.targetId)) &&
+        (!('targetType' in data) || (data.targetType in ['listing', 'advertisement'])) &&
+        (!('targetTitle' in data) || (data.targetTitle is string && data.targetTitle.size() >= 1 && data.targetTitle.size() <= 140)) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll([
+          'listingId',
+          'title',
+          'categoryName',
+          'city',
+          'price',
+          'sellerName',
+          'status',
+          'read',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'listingId',
+          'itemType',
+          'title',
+          'categoryName',
+          'city',
+          'price',
+          'sellerName',
+          'status',
+          'read',
+          'createdAt'
+        ]) &&
+        isValidId(data.listingId) &&
+        (!('itemType' in data) || (data.itemType in ['listing', 'advertisement'])) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+        data.categoryName is string && data.categoryName.size() >= 1 && data.categoryName.size() <= 60 &&
+        data.city is string && data.city.size() >= 1 && data.city.size() <= 60 &&
+        data.price is number && data.price >= 0 &&
+        data.sellerName is string && data.sellerName.size() >= 1 && data.sellerName.size() <= 80 &&
+        data.status in ['pending', 'approved'] &&
+        data.read is bool &&
+        data.createdAt is timestamp;
+    }
+
+    // 1. app_config
+    match /app_config/{configId} {
+      allow get: if configId == 'main';
+      allow list: if false;
+      allow create: if configId == 'main' &&
+        isAdmin() &&
+        isValidAppConfig(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow update: if configId == 'main' &&
+        isAdmin() &&
+        isValidAppConfig(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow delete: if configId == 'main' && isAdmin();
+    }
+
+    // 2. categories (Marketplace listings categories)
+    match /categories/{categoryId} {
+      allow get: if isValidId(categoryId) && (existing().enabled == true || isAdmin());
+      allow list: if existing().enabled == true || isAdmin();
+      allow create: if isValidId(categoryId) &&
+        isAdmin() &&
+        isValidCategory(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(categoryId) &&
+        isAdmin() &&
+        isValidCategory(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(categoryId) && isAdmin();
+    }
+
+    // 2b. ad_categories (Separate Advertisement categories)
+    match /ad_categories/{categoryId} {
+      allow get: if isValidId(categoryId) && (existing().enabled == true || isAdmin());
+      allow list: if existing().enabled == true || isAdmin();
+      allow create: if isValidId(categoryId) &&
+        isAdmin() &&
+        isValidCategory(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(categoryId) &&
+        isAdmin() &&
+        isValidCategory(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(categoryId) && isAdmin();
+    }
+
+    // 3. cities
+    match /cities/{cityId} {
+      allow get: if isValidId(cityId) && (existing().enabled == true || isAdmin());
+      allow list: if existing().enabled == true || isAdmin();
+      allow create: if isValidId(cityId) &&
+        isAdmin() &&
+        isValidCity(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(cityId) &&
+        isAdmin() &&
+        isValidCity(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(cityId) && isAdmin();
+    }
+
+    // 4. listings (no PII stored here; phone is isolated in listing_contacts)
+    match /listings/{listingId} {
+      allow get: if isValidId(listingId) && (
+        (existing().status == 'approved' && (!('blocked' in existing()) || existing().blocked == false)) ||
+        isAdmin() ||
+        (isSignedIn() && existing().publisherUid == request.auth.uid)
+      );
+      allow list: if (existing().status == 'approved' && (!('blocked' in existing()) || existing().blocked == false)) ||
+        isAdmin() ||
+        (isSignedIn() && existing().publisherUid == request.auth.uid);
+      allow create: if isValidId(listingId) &&
+        isValidListing(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/categories/$(incoming().categoryId)) &&
+        (
+          (
+            isAdmin() &&
+            incoming().publisherUid == request.auth.uid
+          ) ||
+          (
+            incoming().status == 'pending' &&
+            incoming().featured == false &&
+            incoming().sold == false &&
+            (!('blocked' in incoming()) || incoming().blocked == false) &&
+            !('blockedRoot' in incoming()) &&
+            !('preBlockStatus' in incoming()) &&
+            incoming().views == 0 &&
+            isCallerNotBlocked(incoming()) &&
+            (
+              (isSignedIn() && incoming().publisherUid == request.auth.uid) ||
+              (!isSignedIn() && incoming().publisherUid == 'guest')
+            )
+          )
+        );
+      allow update: if isValidId(listingId) && isValidListing(incoming()) && (
+        (
+          isAdmin() &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().publisherUid == existing().publisherUid &&
+          incoming().updatedAt == request.time
+        ) ||
+        (
+          existing().status == 'approved' &&
+          (!('blocked' in existing()) || existing().blocked == false) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['views']) &&
+          incoming().views == existing().views + 1
+        )
+      );
+      allow delete: if isValidId(listingId) && isAdmin();
+    }
+
+    // 5. listing_contacts (PII-isolated seller contact numbers; inaccessible to everyone including Admin once sold)
+    match /listing_contacts/{listingId} {
+      allow get: if isValidId(listingId) &&
+        exists(/databases/$(database)/documents/listings/$(listingId)) &&
+        get(/databases/$(database)/documents/listings/$(listingId)).data.sold == false && (
+          isAdmin() ||
+          (isSignedIn() && existing().publisherUid == request.auth.uid) ||
+          (
+            get(/databases/$(database)/documents/listings/$(listingId)).data.status == 'approved' &&
+            (!('blocked' in get(/databases/$(database)/documents/listings/$(listingId)).data) || get(/databases/$(database)/documents/listings/$(listingId)).data.blocked == false)
+          )
+        );
+      allow list: if false;
+      allow create: if isValidId(listingId) &&
+        isValidListingContact(incoming(), listingId) &&
+        incoming().createdAt == request.time &&
+        existsAfter(/databases/$(database)/documents/listings/$(listingId)) &&
+        (
+          (isSignedIn() && incoming().publisherUid == request.auth.uid) ||
+          (!isSignedIn() && incoming().publisherUid == 'guest')
+        );
+      allow update: if isValidId(listingId) &&
+        isAdmin() &&
+        exists(/databases/$(database)/documents/listings/$(listingId)) &&
+        get(/databases/$(database)/documents/listings/$(listingId)).data.sold == false &&
+        isValidListingContact(incoming(), listingId) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().publisherUid == existing().publisherUid;
+      allow delete: if isValidId(listingId) && isAdmin();
+    }
+
+    // 6. advertisements (Separate advertisement collection; phone is isolated in advertisement_contacts)
+    match /advertisements/{advertisementId} {
+      allow get: if isValidId(advertisementId) && (
+        (existing().status == 'approved' && (!('blocked' in existing()) || existing().blocked == false)) ||
+        isAdmin() ||
+        (isSignedIn() && existing().publisherUid == request.auth.uid)
+      );
+      allow list: if (existing().status == 'approved' && (!('blocked' in existing()) || existing().blocked == false)) ||
+        isAdmin() ||
+        (isSignedIn() && existing().publisherUid == request.auth.uid);
+      allow create: if isValidId(advertisementId) &&
+        isValidListing(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/ad_categories/$(incoming().categoryId)) &&
+        (
+          (
+            isAdmin() &&
+            incoming().publisherUid == request.auth.uid
+          ) ||
+          (
+            incoming().status == 'pending' &&
+            incoming().featured == false &&
+            incoming().sold == false &&
+            (!('blocked' in incoming()) || incoming().blocked == false) &&
+            !('blockedRoot' in incoming()) &&
+            !('preBlockStatus' in incoming()) &&
+            incoming().views == 0 &&
+            isCallerNotBlocked(incoming()) &&
+            (
+              (isSignedIn() && incoming().publisherUid == request.auth.uid) ||
+              (!isSignedIn() && incoming().publisherUid == 'guest')
+            )
+          )
+        );
+      allow update: if isValidId(advertisementId) && isValidListing(incoming()) && (
+        (
+          isAdmin() &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().publisherUid == existing().publisherUid &&
+          incoming().updatedAt == request.time
+        ) ||
+        (
+          existing().status == 'approved' &&
+          (!('blocked' in existing()) || existing().blocked == false) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['views']) &&
+          incoming().views == existing().views + 1
+        )
+      );
+      allow delete: if isValidId(advertisementId) && isAdmin();
+    }
+
+    // 7. advertisement_contacts (PII-isolated advertiser contact numbers; inaccessible to everyone including Admin once sold)
+    match /advertisement_contacts/{advertisementId} {
+      allow get: if isValidId(advertisementId) &&
+        exists(/databases/$(database)/documents/advertisements/$(advertisementId)) &&
+        get(/databases/$(database)/documents/advertisements/$(advertisementId)).data.sold == false && (
+          isAdmin() ||
+          (isSignedIn() && existing().publisherUid == request.auth.uid) ||
+          (
+            get(/databases/$(database)/documents/advertisements/$(advertisementId)).data.status == 'approved' &&
+            (!('blocked' in get(/databases/$(database)/documents/advertisements/$(advertisementId)).data) || get(/databases/$(database)/documents/advertisements/$(advertisementId)).data.blocked == false)
+          )
+        );
+      allow list: if false;
+      allow create: if isValidId(advertisementId) &&
+        isValidListingContact(incoming(), advertisementId) &&
+        incoming().createdAt == request.time &&
+        existsAfter(/databases/$(database)/documents/advertisements/$(advertisementId)) &&
+        (
+          (isSignedIn() && incoming().publisherUid == request.auth.uid) ||
+          (!isSignedIn() && incoming().publisherUid == 'guest')
+        );
+      allow update: if isValidId(advertisementId) &&
+        isAdmin() &&
+        exists(/databases/$(database)/documents/advertisements/$(advertisementId)) &&
+        get(/databases/$(database)/documents/advertisements/$(advertisementId)).data.sold == false &&
+        isValidListingContact(incoming(), advertisementId) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().publisherUid == existing().publisherUid;
+      allow delete: if isValidId(advertisementId) && isAdmin();
+    }
+
+    // 8. feedbacks
+    match /feedbacks/{feedbackId} {
+      allow get: if isValidId(feedbackId) && existing().rating >= 1;
+      allow list: if existing().rating >= 1;
+      allow create: if isValidId(feedbackId) &&
+        isValidFeedback(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(feedbackId) && isAdmin();
+    }
+
+    // 9. notifications (Admin-only reads/updates/deletes)
+    match /notifications/{notificationId} {
+      allow get: if isValidId(notificationId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(notificationId) &&
+        isValidNotification(incoming()) &&
+        incoming().read == false &&
+        incoming().createdAt == request.time &&
+        (
+          existsAfter(/databases/$(database)/documents/listings/$(incoming().listingId)) ||
+          existsAfter(/databases/$(database)/documents/advertisements/$(incoming().listingId))
+        );
+      allow update: if isValidId(notificationId) &&
+        isAdmin() &&
+        isValidNotification(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().listingId == existing().listingId;
+      allow delete: if isValidId(notificationId) && isAdmin();
+    }
+
+    // 10. admins
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isAdmin() || (isSignedIn() && request.auth.uid == adminId));
+      allow list: if isAdmin();
+      allow create, update, delete: if isValidId(adminId) && isBootstrappedAdmin();
+    }
+
+    // 11. blocked_users (Admin-managed blocklist; single-key existence get allowed, listing admin-only)
+    match /blocked_users/{blockId} {
+      allow get: if isValidId(blockId);
+      allow list: if isAdmin();
+      allow create: if isValidId(blockId) &&
+        isAdmin() &&
+        isValidBlockedUser(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update: if isValidId(blockId) &&
+        isAdmin() &&
+        isValidBlockedUser(incoming()) &&
+        incoming().createdAt == request.time;
+      allow delete: if isValidId(blockId) && isAdmin();
+    }
+  }
+}
